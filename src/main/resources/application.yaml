@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: questionnaire
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/questionnaire}
+    username: ${DB_USERNAME:questionnaire}
+    password: ${DB_PASSWORD:questionnaire}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  servlet:
+    multipart:
+      max-file-size: 512MB
+      max-request-size: 512MB
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: ${SERVER_PORT:8080}
+
+# ---- Application specific configuration ----
+app:
+  jwt:
+    # HS256 secret. Override in production via APP_JWT_SECRET (min 32 bytes / 256 bits).
+    secret: ${APP_JWT_SECRET:change-me-in-production-please-use-a-very-long-secret-key-value}
+    # Token lifetime in minutes.
+    expiration-minutes: ${APP_JWT_EXPIRATION_MINUTES:1440}
+  storage:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    # Public endpoint embedded in presigned URLs (useful when the app talks to
+    # MinIO over an internal docker hostname but clients use a different host).
+    public-endpoint: ${MINIO_PUBLIC_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    bucket: ${MINIO_BUCKET:questionnaire-media}
+    presign-expiry-minutes: ${MINIO_PRESIGN_EXPIRY_MINUTES:60}
+
+logging:
+  level:
+    org.flywaydb: info
