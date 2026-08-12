@@ -13,7 +13,6 @@ import java.time.Instant;
 import lombok.Getter;
 import lombok.Setter;
 
-/** Bookkeeping for one air-sync push. */
 @Getter
 @Setter
 @Entity

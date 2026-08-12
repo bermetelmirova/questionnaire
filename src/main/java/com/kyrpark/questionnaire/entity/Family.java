@@ -4,17 +4,16 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.util.UUID;
-import lombok.Getter;
-import lombok.Setter;
 
-/** Groups related patients for the FAMILY TREE / PEDIGREE form. */
-@Getter
-@Setter
+import lombok.*;
+
+@Data
 @Entity
-@Table(name = "family")
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "families")
+@EqualsAndHashCode(callSuper = true)
 public class Family extends BaseEntity {
-
-    /** Human-facing family identifier. */
     @Column(name = "fam_id", nullable = false, unique = true)
     private String famId;
 

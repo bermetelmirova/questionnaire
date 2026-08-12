@@ -7,17 +7,15 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.util.UUID;
-import lombok.Getter;
-import lombok.Setter;
 
-/**
- * An anonymous patient. No PII columns: demographics live as answers to the
- * PATIENT_FORM. Identified only by a generated anon_id (2 letters + 6 digits).
- */
-@Getter
-@Setter
+import lombok.*;
+
+@Data
 @Entity
-@Table(name = "patient")
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "patients")
+@EqualsAndHashCode(callSuper = true)
 public class Patient extends BaseEntity {
 
     @Column(name = "anon_id", length = 8, nullable = false, unique = true)
@@ -27,7 +25,6 @@ public class Patient extends BaseEntity {
     @JoinColumn(name = "created_by_doctor_id", nullable = false)
     private Doctor createdByDoctor;
 
-    /** Current handler; work can be picked up / reassigned between doctors. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "current_handler_id")
     private Doctor currentHandler;

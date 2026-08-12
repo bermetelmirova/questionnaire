@@ -9,23 +9,22 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
-import lombok.Getter;
-import lombok.Setter;
+
+import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Append-only audit trail. Never updated or deleted. */
-@Getter
-@Setter
+@Data
 @Entity
-@Table(name = "audit_log")
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "audit_logs")
 public class AuditLog {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    /** Nullable so failed-login / system actions can still be recorded. */
     @Column(name = "actor_doctor_id")
     private UUID actorDoctorId;
 

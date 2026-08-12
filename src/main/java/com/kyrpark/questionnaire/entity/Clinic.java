@@ -3,13 +3,14 @@ package com.kyrpark.questionnaire.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
-@Getter
-@Setter
+@Data
 @Entity
-@Table(name = "clinic")
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "clinics")
+@EqualsAndHashCode(callSuper = true)
 public class Clinic extends BaseEntity {
 
     @Column(nullable = false)

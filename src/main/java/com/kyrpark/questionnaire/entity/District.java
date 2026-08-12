@@ -3,14 +3,14 @@ package com.kyrpark.questionnaire.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
-/** Top level of the geography tree: District -> Region -> Village -> Street. */
-@Getter
-@Setter
+@Data
 @Entity
-@Table(name = "district")
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "districts")
+@EqualsAndHashCode(callSuper = true)
 public class District extends BaseEntity {
 
     @Column(nullable = false)

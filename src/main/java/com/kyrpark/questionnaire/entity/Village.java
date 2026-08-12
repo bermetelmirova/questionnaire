@@ -6,13 +6,15 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
-@Getter
-@Setter
+
+@Data
 @Entity
-@Table(name = "village")
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "villages")
+@EqualsAndHashCode(callSuper = true)
 public class Village extends BaseEntity {
 
     @Column(nullable = false)

@@ -8,8 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AnswerRepository extends JpaRepository<Answer, UUID> {
 
-    Optional<Answer> findByClientUuid(UUID clientUuid);
-
     Optional<Answer> findByFormInstanceIdAndQuestionId(UUID formInstanceId, UUID questionId);
 
     List<Answer> findByFormInstanceId(UUID formInstanceId);

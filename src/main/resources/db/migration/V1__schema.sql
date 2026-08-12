@@ -5,42 +5,42 @@
 -- ============================================================================
 
 -- ---- Geography: District -> Region -> Village -> Street ---------------------
-CREATE TABLE district (
+CREATE TABLE districts (
     id          UUID PRIMARY KEY,
     name        TEXT NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL,
     updated_at  TIMESTAMPTZ NOT NULL
 );
 
-CREATE TABLE region (
+CREATE TABLE regions (
     id          UUID PRIMARY KEY,
     name        TEXT NOT NULL,
-    district_id UUID NOT NULL REFERENCES district (id),
+    district_id UUID NOT NULL REFERENCES districts (id),
     created_at  TIMESTAMPTZ NOT NULL,
     updated_at  TIMESTAMPTZ NOT NULL
 );
-CREATE INDEX idx_region_district ON region (district_id);
+CREATE INDEX idx_region_district ON regions (district_id);
 
-CREATE TABLE village (
+CREATE TABLE villages (
     id          UUID PRIMARY KEY,
     name        TEXT NOT NULL,
-    region_id   UUID NOT NULL REFERENCES region (id),
+    region_id   UUID NOT NULL REFERENCES regions (id),
     created_at  TIMESTAMPTZ NOT NULL,
     updated_at  TIMESTAMPTZ NOT NULL
 );
-CREATE INDEX idx_village_region ON village (region_id);
+CREATE INDEX idx_village_region ON villages (region_id);
 
-CREATE TABLE street (
+CREATE TABLE streets (
     id          UUID PRIMARY KEY,
     name        TEXT NOT NULL,
-    village_id  UUID NOT NULL REFERENCES village (id),
+    village_id  UUID NOT NULL REFERENCES villages (id),
     created_at  TIMESTAMPTZ NOT NULL,
     updated_at  TIMESTAMPTZ NOT NULL
 );
-CREATE INDEX idx_street_village ON street (village_id);
+CREATE INDEX idx_street_village ON streets (village_id);
 
 -- ---- Clinics & doctors ------------------------------------------------------
-CREATE TABLE clinic (
+CREATE TABLE clinics (
     id          UUID PRIMARY KEY,
     name        TEXT NOT NULL,
     code        TEXT NOT NULL UNIQUE,
@@ -48,80 +48,78 @@ CREATE TABLE clinic (
     updated_at  TIMESTAMPTZ NOT NULL
 );
 
-CREATE TABLE doctor (
+CREATE TABLE doctors (
     id            UUID PRIMARY KEY,
     full_name     TEXT NOT NULL,
     doctor_code   VARCHAR(6) NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    clinic_id     UUID REFERENCES clinic (id),
+    clinic_id     UUID REFERENCES clinics (id),
     enabled       BOOLEAN NOT NULL DEFAULT TRUE,
     created_at    TIMESTAMPTZ NOT NULL,
     updated_at    TIMESTAMPTZ NOT NULL
 );
 
--- ---- Test catalog -----------------------------------------------------------
-CREATE TABLE test_definition (
-    id                  UUID PRIMARY KEY,
-    code                TEXT NOT NULL UNIQUE,
-    name                TEXT NOT NULL,
-    version             INTEGER NOT NULL DEFAULT 1,
-    is_interactive      BOOLEAN NOT NULL DEFAULT TRUE,
-    supports_paper_mode BOOLEAN NOT NULL DEFAULT TRUE,
-    repeatable          BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at          TIMESTAMPTZ NOT NULL,
-    updated_at          TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE question (
-    id                 UUID PRIMARY KEY,
-    test_definition_id UUID NOT NULL REFERENCES test_definition (id),
-    code               TEXT NOT NULL,
-    order_index        INTEGER NOT NULL,
-    type               VARCHAR(20) NOT NULL,
-    accepts_media      BOOLEAN NOT NULL DEFAULT FALSE,
-    required           BOOLEAN NOT NULL DEFAULT FALSE,
-    validation_json    JSONB,
-    created_at         TIMESTAMPTZ NOT NULL,
-    updated_at         TIMESTAMPTZ NOT NULL,
-    UNIQUE (test_definition_id, code)
-);
-CREATE INDEX idx_question_test ON question (test_definition_id);
-
-CREATE TABLE question_translation (
+-- ---- Questionnaire catalog ------------------------------------------------
+CREATE TABLE questionnaires (
     id          UUID PRIMARY KEY,
-    question_id UUID NOT NULL REFERENCES question (id),
-    lang        VARCHAR(2) NOT NULL,
-    prompt      TEXT NOT NULL,
-    help_text   TEXT,
-    order_index INTEGER NOT NULL DEFAULT 0,
+    code        TEXT NOT NULL UNIQUE,
+    name        TEXT NOT NULL,
+    version     INTEGER NOT NULL DEFAULT 1,
+    created_at  TIMESTAMPTZ NOT NULL,
+    updated_at  TIMESTAMPTZ NOT NULL
+);
+
+-- A stage is one page of a questionnaire: an ordered group of questions.
+CREATE TABLE stages (
+    id          UUID PRIMARY KEY,
+    questionnaire_id  UUID NOT NULL REFERENCES questionnaires (id),
+    code        TEXT NOT NULL,
+    sort_index  INTEGER NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL,
     updated_at  TIMESTAMPTZ NOT NULL,
-    UNIQUE (question_id, lang)
+    UNIQUE (questionnaire_id, code)
 );
+CREATE INDEX idx_stage_questionnaire ON stages (questionnaire_id);
 
-CREATE TABLE question_option (
+CREATE TABLE questions (
     id          UUID PRIMARY KEY,
-    question_id UUID NOT NULL REFERENCES question (id),
+    stage_id    UUID NOT NULL REFERENCES stages (id),
+    code        TEXT NOT NULL,
+    sort_index  INTEGER NOT NULL,
+    is_required BOOLEAN NOT NULL DEFAULT FALSE,
+    type        VARCHAR(20) NOT NULL,
+    validation  JSONB,
+    created_at  TIMESTAMPTZ NOT NULL,
+    updated_at  TIMESTAMPTZ NOT NULL,
+    UNIQUE (stage_id, code)
+);
+CREATE INDEX idx_question_stage ON questions (stage_id);
+
+CREATE TABLE question_options (
+    id          UUID PRIMARY KEY,
+    question_id UUID NOT NULL REFERENCES questions (id),
     order_index INTEGER NOT NULL,
     value       TEXT NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL,
     updated_at  TIMESTAMPTZ NOT NULL
 );
-CREATE INDEX idx_option_question ON question_option (question_id);
+CREATE INDEX idx_option_question ON question_options (question_id);
 
-CREATE TABLE question_option_translation (
-    id          UUID PRIMARY KEY,
-    option_id   UUID NOT NULL REFERENCES question_option (id),
-    lang        VARCHAR(2) NOT NULL,
-    label       TEXT NOT NULL,
-    order_index INTEGER NOT NULL DEFAULT 0,
-    created_at  TIMESTAMPTZ NOT NULL,
-    updated_at  TIMESTAMPTZ NOT NULL,
-    UNIQUE (option_id, lang)
+
+CREATE TABLE translations (
+    id         UUID PRIMARY KEY,
+    type       VARCHAR(40) NOT NULL,
+    code       VARCHAR(200) NOT NULL,
+    lang       VARCHAR(2) NOT NULL,
+    value      TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+    UNIQUE (type, code, lang)
 );
+CREATE INDEX idx_translations_lookup ON translations (type, code);
 
 -- ---- Families & patients ----------------------------------------------------
-CREATE TABLE family (
+CREATE TABLE families (
     id          UUID PRIMARY KEY,
     fam_id      TEXT NOT NULL UNIQUE,
     client_uuid UUID UNIQUE,
@@ -129,22 +127,22 @@ CREATE TABLE family (
     updated_at  TIMESTAMPTZ NOT NULL
 );
 
-CREATE TABLE patient (
+CREATE TABLE patients (
     id                   UUID PRIMARY KEY,
     anon_id              VARCHAR(8) NOT NULL UNIQUE,
-    created_by_doctor_id UUID NOT NULL REFERENCES doctor (id),
-    current_handler_id   UUID REFERENCES doctor (id),
-    clinic_id            UUID NOT NULL REFERENCES clinic (id),
-    family_id            UUID REFERENCES family (id),
+    created_by_doctor_id UUID NOT NULL REFERENCES doctors (id),
+    current_handler_id   UUID REFERENCES doctors (id),
+    clinic_id            UUID NOT NULL REFERENCES clinics (id),
+    family_id            UUID REFERENCES families (id),
     client_uuid          UUID UNIQUE,
     created_at           TIMESTAMPTZ NOT NULL,
     updated_at           TIMESTAMPTZ NOT NULL
 );
-CREATE INDEX idx_patient_clinic ON patient (clinic_id);
-CREATE INDEX idx_patient_updated ON patient (updated_at);
+CREATE INDEX idx_patient_clinic ON patients (clinic_id);
+CREATE INDEX idx_patient_updated ON patients (updated_at);
 
 -- ---- Media ------------------------------------------------------------------
-CREATE TABLE media_object (
+CREATE TABLE medias (
     id          UUID PRIMARY KEY,
     bucket      TEXT NOT NULL,
     object_key  TEXT NOT NULL UNIQUE,
@@ -154,7 +152,7 @@ CREATE TABLE media_object (
     sha256      TEXT,
     kind        VARCHAR(10) NOT NULL,
     captured_at TIMESTAMPTZ,
-    uploaded_by UUID REFERENCES doctor (id),
+    uploaded_by UUID REFERENCES doctors (id),
     linked_type TEXT,
     linked_id   UUID,
     confirmed   BOOLEAN NOT NULL DEFAULT FALSE,
@@ -164,70 +162,54 @@ CREATE TABLE media_object (
 );
 
 -- ---- Form instances & answers ----------------------------------------------
-CREATE TABLE form_instance (
-    id                 UUID PRIMARY KEY,
-    patient_id         UUID NOT NULL REFERENCES patient (id),
-    test_definition_id UUID NOT NULL REFERENCES test_definition (id),
-    clinic_id          UUID NOT NULL REFERENCES clinic (id),
-    status             VARCHAR(20) NOT NULL DEFAULT 'IN_PROGRESS',
-    mode               VARCHAR(20) NOT NULL DEFAULT 'INTERACTIVE',
-    paper_score        NUMERIC(10,2),
-    created_by         UUID NOT NULL REFERENCES doctor (id),
-    current_handler_id UUID NOT NULL REFERENCES doctor (id),
-    client_uuid        UUID UNIQUE,
-    completed_at       TIMESTAMPTZ,
-    created_at         TIMESTAMPTZ NOT NULL,
-    updated_at         TIMESTAMPTZ NOT NULL
+CREATE TABLE form_instances (
+    id           UUID PRIMARY KEY,
+    patient_id   UUID NOT NULL REFERENCES patients (id),
+    questionnaire_id UUID NOT NULL REFERENCES questionnaires (id),
+    clinic_id    UUID NOT NULL REFERENCES clinics (id),
+    status       VARCHAR(20) NOT NULL DEFAULT 'IN_PROGRESS',
+    doctor_id    UUID NOT NULL REFERENCES doctors (id),
+    completed_at TIMESTAMPTZ,
+    created_at   TIMESTAMPTZ NOT NULL,
+    updated_at   TIMESTAMPTZ NOT NULL
 );
-CREATE INDEX idx_form_patient ON form_instance (patient_id);
-CREATE INDEX idx_form_updated ON form_instance (updated_at);
+CREATE INDEX idx_form_patient ON form_instances (patient_id);
+CREATE INDEX idx_form_updated ON form_instances (updated_at);
 
-CREATE TABLE answer (
+-- answers.patient_uuid is a bare (non-FK) unique UUID column as declared on the
+-- Answer entity today; answer_type is stored as jsonb per the entity's column
+-- definition, even though it holds a single AnswerType enum name.
+CREATE TABLE answers (
     id               UUID PRIMARY KEY,
-    form_instance_id UUID NOT NULL REFERENCES form_instance (id),
-    question_id      UUID NOT NULL REFERENCES question (id),
+    form_instance_id UUID NOT NULL REFERENCES form_instances (id),
+    patient_uuid     UUID UNIQUE,
+    question_id      UUID NOT NULL REFERENCES questions (id),
+    answer_type      JSONB,
+    value            TEXT,
     option_ids       JSONB,
-    text_value       TEXT,
-    num_value        NUMERIC(18,4),
-    scale_value      INTEGER,
-    media_id         UUID REFERENCES media_object (id),
+    media_id         UUID REFERENCES medias (id),
     answered_at      TIMESTAMPTZ NOT NULL,
-    client_uuid      UUID UNIQUE,
     created_at       TIMESTAMPTZ NOT NULL,
     updated_at       TIMESTAMPTZ NOT NULL
 );
-CREATE INDEX idx_answer_form ON answer (form_instance_id);
+CREATE INDEX idx_answer_form ON answers (form_instance_id);
 -- one answer per (form_instance, question) so upserts are stable
-CREATE UNIQUE INDEX uq_answer_form_question ON answer (form_instance_id, question_id);
-
--- ---- Form sessions (mic recording) -----------------------------------------
-CREATE TABLE form_session (
-    id               UUID PRIMARY KEY,
-    form_instance_id UUID REFERENCES form_instance (id),
-    patient_id       UUID NOT NULL REFERENCES patient (id),
-    doctor_id        UUID NOT NULL REFERENCES doctor (id),
-    started_at       TIMESTAMPTZ NOT NULL,
-    ended_at         TIMESTAMPTZ,
-    audio_media_id   UUID REFERENCES media_object (id),
-    client_uuid      UUID UNIQUE,
-    created_at       TIMESTAMPTZ NOT NULL,
-    updated_at       TIMESTAMPTZ NOT NULL
-);
+CREATE UNIQUE INDEX uq_answer_form_question ON answers (form_instance_id, question_id);
 
 -- ---- Separate patient uploads ----------------------------------------------
 CREATE TABLE patient_upload (
     id          UUID PRIMARY KEY,
-    patient_id  UUID NOT NULL REFERENCES patient (id),
-    media_id    UUID NOT NULL REFERENCES media_object (id),
+    patient_id  UUID NOT NULL REFERENCES patients (id),
+    media_id    UUID NOT NULL REFERENCES medias (id),
     note        TEXT,
-    uploaded_by UUID REFERENCES doctor (id),
+    uploaded_by UUID REFERENCES doctors (id),
     client_uuid UUID UNIQUE,
     created_at  TIMESTAMPTZ NOT NULL,
     updated_at  TIMESTAMPTZ NOT NULL
 );
 
 -- ---- Append-only audit log --------------------------------------------------
-CREATE TABLE audit_log (
+CREATE TABLE audit_logs (
     id              UUID PRIMARY KEY,
     actor_doctor_id UUID,
     action          TEXT NOT NULL,
@@ -236,13 +218,13 @@ CREATE TABLE audit_log (
     at              TIMESTAMPTZ NOT NULL,
     metadata_json   JSONB
 );
-CREATE INDEX idx_audit_entity ON audit_log (entity_type, entity_id);
-CREATE INDEX idx_audit_at ON audit_log (at);
+CREATE INDEX idx_audit_entity ON audit_logs (entity_type, entity_id);
+CREATE INDEX idx_audit_at ON audit_logs (at);
 
 -- ---- Sync bookkeeping -------------------------------------------------------
 CREATE TABLE sync_batch (
     id              UUID PRIMARY KEY,
-    doctor_id       UUID NOT NULL REFERENCES doctor (id),
+    doctor_id       UUID NOT NULL REFERENCES doctors (id),
     received_at     TIMESTAMPTZ NOT NULL,
     item_count      INTEGER NOT NULL,
     accepted_count  INTEGER NOT NULL DEFAULT 0,

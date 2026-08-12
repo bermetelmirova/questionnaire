@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface QuestionRepository extends JpaRepository<Question, UUID> {
 
-    List<Question> findByTestDefinitionIdOrderByOrderIndexAsc(UUID testDefinitionId);
+    List<Question> findByStageIdOrderBySortIndexAsc(UUID stageId);
 
-    Optional<Question> findByTestDefinitionIdAndCode(UUID testDefinitionId, String code);
+    Optional<Question> findByStageIdAndCode(UUID stageId, String code);
 }
